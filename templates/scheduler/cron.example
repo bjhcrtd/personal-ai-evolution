@@ -1,0 +1,12 @@
+# Personal AI Evolution — cron example (Linux/macOS/WSL)
+# 1) Install the CLI once:  cd <repo> && python -m pip install -e .
+# 2) Configure <vault>/config.json runner.argv to a real non-interactive agent CLI.
+# 3) Replace PAE_HOME / WORKDIR / PAE_BIN, then `crontab -e` and paste the lines.
+#
+# Every 15 minutes: run at most one due job (worker exits 0 when the queue is empty).
+*/15 * * * * PAE_HOME=PAE_HOME WORKDIR=WORKDIR PAE_BIN worker --once >> PAE_HOME/logs/cron-worker.log 2>&1
+# Every hour: promote already-qualified candidates and report stale open runs.
+7 * * * * PAE_HOME=PAE_HOME WORKDIR=WORKDIR PAE_BIN patrol >> PAE_HOME/logs/cron-patrol.log 2>&1
+#
+# For a resident loop instead of cron, run under systemd/supervisor:
+#   PAE_HOME=PAE_HOME WORKDIR=WORKDIR PAE_BIN worker --loop --interval 30

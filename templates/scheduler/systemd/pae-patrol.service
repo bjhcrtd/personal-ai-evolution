@@ -1,0 +1,11 @@
+[Unit]
+Description=Personal AI Evolution — promote qualified skills and report stale runs
+Documentation=https://github.com/OWNER/Personal-AI-Evolution
+
+[Service]
+Type=oneshot
+User=PAE_USER
+Environment=PAE_HOME=PAE_HOME
+WorkingDirectory=WORKDIR
+ExecStart=PAE_BIN --home PAE_HOME patrol
+TimeoutStartSec=5min

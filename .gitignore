@@ -1,0 +1,45 @@
+# Python bytecode and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+*.egg
+
+# Virtual environments and tooling caches
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Test and coverage output
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.test-output.txt
+
+# PAE runtime state and local vaults (never ignore skills/ or templates/)
+.pae/
+.pae-test*/
+.pae-*/
+
+# Local secrets and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Editors and operating-system noise
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

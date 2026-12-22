@@ -1,0 +1,4 @@
+interface:
+  display_name: "大肥鱼 · 个人总管"
+  short_description: "懂你的中文私人总管：先理解目标，再调动技能、记忆与多代理把事做完；少说空话，多交成品。"
+  default_prompt: "Use $personal-ai-evolution to run this task with pre-run recall, delivery verification, a review, and selective skill promotion."

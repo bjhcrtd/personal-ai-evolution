@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "personal-ai-evolution"
+dynamic = ["version"]
+description = "Local-first personal AI evolution CLI: durable memory, verified delivery, and selective skill self-improvement."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Personal AI Evolution contributors" }]
+keywords = [
+    "ai-assistant",
+    "agent-memory",
+    "self-evolution",
+    "local-first",
+    "personal-ai",
+    "cli",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+pae = "personal_ai_evolution.cli:main"
+
+[tool.setuptools]
+# Ship only the explicit package-data globs below (assets/**); do not pull in
+# arbitrary files via MANIFEST/VCS state, and avoid setuptools' importable-
+# package warnings for asset directories that are not Python packages.
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = { attr = "personal_ai_evolution.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["personal_ai_evolution*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+personal_ai_evolution = [
+    "assets/**/*",
+    "assets/**/**/*",
+]

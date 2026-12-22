@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Replace PAE_BIN, PAE_HOME and WORKDIR; copy to ~/Library/LaunchAgents/ and run:
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.personal-ai-evolution.worker.plist
+     This invokes `pae worker --once` every 900 seconds; worker exits quickly when idle. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.personal-ai-evolution.worker</string>
+    <key>ProgramArguments</key>
+    <array><string>PAE_BIN</string><string>--home</string><string>PAE_HOME</string><string>worker</string><string>--once</string></array>
+    <key>WorkingDirectory</key><string>WORKDIR</string>
+    <key>EnvironmentVariables</key>
+    <dict><key>PAE_HOME</key><string>PAE_HOME</string></dict>
+    <key>StartInterval</key><integer>900</integer>
+    <key>RunAtLoad</key><true/>
+    <key>StandardOutPath</key><string>PAE_HOME/logs/launchd-worker.log</string>
+    <key>StandardErrorPath</key><string>PAE_HOME/logs/launchd-worker.err.log</string>
+</dict>
+</plist>

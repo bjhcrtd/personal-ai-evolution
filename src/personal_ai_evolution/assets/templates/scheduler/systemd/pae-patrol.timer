@@ -1,0 +1,11 @@
+[Unit]
+Description=Personal AI Evolution — hourly memory/skill patrol
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=45
+
+[Install]
+WantedBy=timers.target
