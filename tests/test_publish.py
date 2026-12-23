@@ -31,6 +31,7 @@ class FakeGitHub:
         self.blobs: dict[str, bytes] = {}
         self.releases: dict[int, dict] = {}
         self.assets: dict[int, dict] = {}
+        self.uploads: dict[str, bytes] = {}
         self.next_id = 1
         self.fail_blobs = fail_blobs
 
@@ -164,6 +165,7 @@ class FakeGitHub:
             self.next_id += 1
             asset = {"id": asset_id, "name": name, "size": len(data or b""), "state": "uploaded"}
             self.assets[asset_id] = asset
+            self.uploads[name] = data or b""
             self.releases[release_id]["_assets"].append(asset)
             return self._send(201, asset)
 
@@ -273,6 +275,40 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(result["files"], 4)
         self.assertEqual(set(result["assets"]), {"demo-1.0.0-py3-none-any.whl", "demo-1.0.0.tar.gz"})
         self.assertNotIn("secret.env", result["sample_files"])
+
+    def test_successful_rebuild_refreshes_checksum_manifest(self):
+        scripts = self.project / "scripts"
+        scripts.mkdir()
+        (scripts / "release_check.py").write_text("\n".join([
+            "import argparse",
+            "import pathlib",
+            "parser = argparse.ArgumentParser()",
+            "parser.add_argument('--require-assets', action='store_true')",
+            "parser.add_argument('--out-dir', required=True)",
+            "args = parser.parse_args()",
+            "dist = pathlib.Path(args.out_dir)",
+            "(dist / 'demo-1.0.0-py3-none-any.whl').write_bytes(b'rebuilt-wheel')",
+            "(dist / 'demo-1.0.0.tar.gz').write_bytes(b'rebuilt-sdist')",
+            "print('RESULT PASS')",
+            "",
+        ]), encoding="utf-8")
+        (self.project / "dist" / "demo-0.9.0-py3-none-any.whl").write_bytes(b"stale-version")
+        (self.project / "dist" / "SHA256SUMS.txt").write_text("stale manifest\n", encoding="utf-8")
+        fake = FakeGitHub()
+
+        result = self._publish(fake, skip_check=False)
+
+        self.assertEqual(result["local_check"], "passed")
+        self.assertEqual(fake.uploads["demo-1.0.0-py3-none-any.whl"], b"rebuilt-wheel")
+        self.assertEqual(fake.uploads["demo-1.0.0.tar.gz"], b"rebuilt-sdist")
+        self.assertEqual(set(result["assets_uploaded"]), {"demo-1.0.0-py3-none-any.whl", "demo-1.0.0.tar.gz"})
+        self.assertNotIn("demo-0.9.0-py3-none-any.whl", fake.uploads)
+        expected = [
+            f"{hashlib.sha256(b'rebuilt-wheel').hexdigest()}  demo-1.0.0-py3-none-any.whl",
+            f"{hashlib.sha256(b'rebuilt-sdist').hexdigest()}  demo-1.0.0.tar.gz",
+        ]
+        manifest = (self.project / "dist" / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(manifest, expected)
 
     def test_token_resolution_from_file_and_environment(self):
         token_file = Path(self.tmp.name) / "credentials.yaml"

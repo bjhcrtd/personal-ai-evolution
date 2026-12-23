@@ -8,6 +8,7 @@ when a fine-grained token has the required write permissions.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -291,14 +292,37 @@ def discover_files(root: Path) -> list[tuple[str, Path, str]]:
     return files
 
 
-def _collect_assets(dist_dir: Path) -> list[Path]:
+def _collect_assets(dist_dir: Path, project_name: str | None = None, version: str | None = None) -> list[Path]:
     if not dist_dir.is_dir():
         return []
     assets = sorted(
         [path for path in dist_dir.iterdir() if path.is_file() and (path.suffix == ".whl" or path.name.endswith(".tar.gz"))],
         key=lambda item: item.name,
     )
+    if project_name and version:
+        normalized_name = re.sub(r"[^A-Za-z0-9]+", "_", project_name).strip("_").lower()
+        normalized_version = version.replace("-", "_")
+        wanted_prefix = f"{normalized_name}-{normalized_version}"
+        assets = [path for path in assets if path.name.startswith(wanted_prefix)]
     return assets
+
+
+def _write_asset_checksums(dist_dir: Path, assets: list[Path]) -> Path | None:
+    """Synchronize SHA256SUMS.txt after a local rebuild replaces release assets."""
+    if not assets:
+        return None
+    lines: list[str] = []
+    for path in assets:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        lines.append(f"{digest.hexdigest()}  {path.name}")
+    manifest = dist_dir / "SHA256SUMS.txt"
+    temporary = manifest.with_name(manifest.name + ".tmp")
+    temporary.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    os.replace(temporary, manifest)
+    return manifest
 
 
 def _run_release_check(root: Path, dist_dir: Path) -> dict:
@@ -389,7 +413,7 @@ def publish_project(
     files = discover_files(root_path)
     if not files:
         raise PaeError(f"在 {root_path} 中没有找到可发布的文件。")
-    assets = _collect_assets(dist_path)
+    assets = _collect_assets(dist_path, meta["name"], meta["version"])
     parsed_repo = parse_repo(repo) if repo else None
     commit_message = message or f"release: {meta['name']} {tag}"
 
@@ -409,7 +433,9 @@ def publish_project(
         }
 
     check_result = {"status": "skipped"} if skip_check else _run_release_check(root_path, dist_path)
-    assets = _collect_assets(dist_path)  # release_check may have just (re)built them
+    assets = _collect_assets(dist_path, meta["name"], meta["version"])  # release_check may have just (re)built them
+    if check_result.get("status") == "passed":
+        _write_asset_checksums(dist_path, assets)
     token_value = token or resolve_token(token_file, token_env)
     client = GitHubClient(
         token_value,

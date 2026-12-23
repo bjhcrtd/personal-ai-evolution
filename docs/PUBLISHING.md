@@ -1,18 +1,18 @@
-# 1.1.0 发布手册（跨对话升级血缘）
+# 1.1.1 发布手册（跨对话升级血缘 + 发布完整性修复）
 
 本文是维护者可执行的发布门禁与操作手册，不代替实际测试报告。**公开可见状态以 GitHub 仓库页面、commit、tag、Release 与 Actions 的实际结果为准**，不能把本地绿灯写成已发布。
 
 ## 1. 当前门禁状态
 
-- **本地**：版本 1.1.0 新增跨对话升级血缘（`lineage record/status/scout/ingest/synthesize`、`start` 召回前沿）与一键发布器。最终测试数、打包、安装与 SHA-256 以 [验证记录](VERIFICATION.md) 本轮实际结果为准；旧版 1.0.0 的历史记录不充当新版验证。
-- **远端发布状态（2026-12-22 16:33 +08:00 只读核对）**：公开仓库 `https://github.com/bjhcrtd/personal-ai-evolution` 已存在，默认分支 `main`，但只有一个初始提交 `958d9d5e4fdfdf537e21bf4a32bfda2c0639f6f3`（`Initial commit`）；Releases=0、Tags=0、Actions runs=0，仓库尚未包含 1.1.0。用本机现有令牌执行 `pae publish` 时，GitHub 在第一个 `POST …/git/blobs` 就返回 `403 Resource not accessible by personal access token`，未发生部分写入；需要换成对目标仓库具备 `Contents: Read and write`（以及 `Workflows: Read and write`）的令牌后重跑。
-- **本机安装实测（2026-12-22）**：`pip install --user --no-deps -e .` 后 `pae --version` 输出 `pae 1.1.0`；`pae init` 建立个人 vault，`pae install --host dsh` 将 6 个技能文件装入宿主技能目录并把 PAE 托管块合并进规则文件；`pae status --json` 报告版本 1.1.0、初始 0 条记忆/候选/任务。安装不注册定时任务、不自动调用外部服务。
+- **本地**：1.1.0 引入跨对话升级血缘（`lineage record/status/scout/ingest/synthesize`、`start` 召回前沿）与一键发布器；1.1.1 修复了 `pae publish` 自动重建产物后 `dist/SHA256SUMS.txt` 未同步、以及重复发布时可能上传旧版本资产的问题。最终测试数、打包、安装与 SHA-256 以 [验证记录](VERIFICATION.md) 实际结果为准。
+- **远端发布状态**：公开仓库 `https://github.com/bjhcrtd/personal-ai-evolution` 的首次完整发布已于 2026-12-22 完成，Release `v1.1.0` 与 Actions 测试通过；但首次发布发现自动重建后本地校验清单陈旧，因此 1.1.0 由 1.1.1 补丁版取代。最终远端 commit、Release `v1.1.1`、下载复核与 Actions 结果见本文第 8 节及 [验证记录](VERIFICATION.md)。
+- **本机安装实测（2026-12-22）**：`pip install --user --no-deps -e .` 后 `pae --version` 输出当前源码版本；`pae init` 建立个人 vault，`pae install --host dsh` 将 6 个技能文件装入宿主技能目录并把 PAE 托管块合并进规则文件。安装不注册定时任务、不自动调用外部服务。
 - **无法在本地替代的远端事实**：GitHub 仓库是否公开可见、默认分支、Actions 运行结果、Release 与 PyPI 状态必须以实际页面/API 为准。`pae publish` 成功退出只代表 GitHub API 接受了对应请求，不代表远端 CI 已通过。
 - **PyPI**：未核对包名归属、`twine check`、TestPyPI 或正式索引上传；仓库的 GitHub Actions 工作流只负责测试，不代表自动发布到 PyPI。
 
 ## 2. 版本、元数据与变更确认
 
-1. 版本来源是 `src/personal_ai_evolution/__init__.py` 的 `__version__`；运行 `python pae.py --version` 核对入口，本轮固定为 `1.1.0`。
+1. 版本来源是 `src/personal_ai_evolution/__init__.py` 的 `__version__`；运行 `python pae.py --version` 核对入口，本轮固定为 `1.1.1`。
 2. 更新 README、验证记录和本手册；不要保留已解决的失败为现状。若记录失败关闭，附最终命令、环境与结果。
 3. 确保 `src/personal_ai_evolution/assets/` 的打包技能、模板与根目录 `skills/`、`templates/` 同步；资产漂移测试会失败，不要在宿主目录手工修技能后假设安装包拿到修改。
 4. `pyproject.toml` 声明 MIT、Python `>=3.10`、运行时零第三方依赖、`pae` console script；不添加未验证的项目 URL。
@@ -35,8 +35,8 @@ python -m twine check dist/*
 
 构建产物位于 `dist/`：
 
-- `personal_ai_evolution-1.1.0-py3-none-any.whl`
-- `personal_ai_evolution-1.1.0.tar.gz`
+- `personal_ai_evolution-1.1.1-py3-none-any.whl`
+- `personal_ai_evolution-1.1.1.tar.gz`
 
 不要把 `.pae`、临时日志、私密 vault、Token 或本机规则配置打进制品。
 
@@ -72,8 +72,8 @@ python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --token-env PAE_GIT
 # 预览：不联网、不需要 Token，只列出将要上传/跳过哪些文件、是否会产生提交
 python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --dry-run
 
-# 已存在仓库的版本发布：提交完整快照、创建 v1.1.0 Release 并上传附件
-python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --tag v1.1.0
+# 已存在仓库的版本发布：提交完整快照、创建 v1.1.1 Release 并上传附件
+python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --tag v1.1.1
 
 # 更新已有仓库（幂等：文件未变不产生新提交；重名 Release 附件默认跳过）
 python pae.py publish --repo <ACCOUNT>/personal-ai-evolution
@@ -85,7 +85,7 @@ python pae.py publish --repo <ACCOUNT>/personal-ai-evolution
 |---|---|
 | `--repo OWNER/NAME` | 目标仓库；省略时从 `pyproject.toml` 的 `[project.urls]` 推断（需真实 URL） |
 | `--branch main` | 默认分支，默认 `main` |
-| `--tag v1.1.0` | 发布 tag 与 Release 名称；省略时自动取 `v<项目版本>`（本轮为 `v1.1.0`） |
+| `--tag v1.1.1` | 发布 tag 与 Release 名称；省略时自动取 `v<项目版本>`（本轮为 `v1.1.1`） |
 | `--title` / `--notes` / `--notes-file` | Release 标题与说明；不传时自动生成含版本、测试摘要和附件的说明 |
 | `--private` | 新建仓库设为私有（默认公开） |
 | `--skip-check` | 跳过 `release_check.py` 自检（不建议） |
@@ -123,12 +123,12 @@ python pae.py publish --repo <ACCOUNT>/personal-ai-evolution
    ```powershell
    gh auth login
    git add .
-   git commit -m "Release v1.1.0: Personal AI Evolution"
+   git commit -m "Release v1.1.1: Personal AI Evolution"
    git remote add origin https://github.com/<ACCOUNT>/personal-ai-evolution.git
    git push -u origin main
    ```
 
-3. 在 Actions 页面确认测试通过后打 tag 并创建 Release，或用 GitHub 网页/`gh release create v1.1.0 dist/personal_ai_evolution-1.1.0-py3-none-any.whl dist/personal_ai_evolution-1.1.0.tar.gz --title "v1.1.0" --notes-file <NOTES>`。
+3. 在 Actions 页面确认测试通过后打 tag 并创建 Release，或用 GitHub 网页/`gh release create v1.1.1 dist/personal_ai_evolution-1.1.1-py3-none-any.whl dist/personal_ai_evolution-1.1.1.tar.gz --title "v1.1.1" --notes-file <NOTES>`。
 4. 打开仓库首页核对文件、License、README；打开 Releases 核对附件，下载一个 wheel 在全新环境验证 `pae --version`。
 
 ## 5. 发布后核对清单
@@ -136,7 +136,7 @@ python pae.py publish --repo <ACCOUNT>/personal-ai-evolution
 - [ ] 仓库页面公开可见（或按需私有），默认分支与本地 `main` 一致。
 - [ ] 初版 commit 包含 `README.md`、`LICENSE`、`src/`、`skills/`、`templates/`、`tests/`、`.github/workflows/tests.yml`，不含 `dist/` 之外的构建垃圾、`.pae`、Token、个人 vault。
 - [ ] GitHub Actions 实际运行结果已查看，不把工作流文件存在当成已通过。
-- [ ] Release `v1.1.0` 已创建，wheel/sdist 已上传且 SHA-256 与 `dist/SHA256SUMS.txt` 一致。
+- [ ] Release `v1.1.1` 已创建，wheel/sdist 已上传且 SHA-256 与 `dist/SHA256SUMS.txt` 一致。
 - [ ] 从 Release 附件或公开克隆在全新环境运行 `python pae.py --version` 与至少一次 `init → start → verify → close` 烟雾测试；记录实际方式与结果。
 - [ ] 记录已知限制：真实模型服从性未验证、调度器模板未在本机注册、推荐依赖外部实时服务、非官方宿主适配不暗示官方背书。
 - [ ] 未完成的 PyPI 或自动发布项保持未勾选；不把本地候选写成“已公开发布”。
@@ -145,7 +145,7 @@ python pae.py publish --repo <ACCOUNT>/personal-ai-evolution
 
 - 首选 PyPI Trusted Publishing（GitHub Actions OIDC）：由维护者创建项目、绑定仓库/工作流/环境与人工批准；`id-token: write` 只放实际发布 job，测试 job 保持最小权限。仓库目前不含已经验证的自动发布 workflow。
 - 上传前运行 `twine check`；建议先 TestPyPI 并在干净环境验证。正式上传需确认目标 index、版本与制品。PyPI 同版本号不可覆盖重传。
-- 发布后从公共 index 安装 1.1.0 到新虚拟环境，核对 `pae --version`、来源为 `files.pythonhosted.org` 的 wheel 元数据与本地一致。
+- 发布后从公共 index 安装 1.1.1 到新虚拟环境，核对 `pae --version`、来源为 `files.pythonhosted.org` 的 wheel 元数据与本地一致。
 
 ## 7. 回滚与撤回
 
@@ -157,15 +157,20 @@ python pae.py publish --repo <ACCOUNT>/personal-ai-evolution
 
 ## 8. 发布记录
 
-实际仓库 URL、commit SHA、Release URL、Actions 结果与本机验证时间必须由执行者在发布后填入下表；未执行的行保持空白或“未执行”。
+实际仓库 URL、commit SHA、Release URL、Actions 结果与本机验证时间必须由执行者在发布后填入；未执行的行保持“未执行”。
+
+### 8.1 首次发布 v1.1.0（2026-12-22，历史）
 
 | 项 | 实际结果 |
 |---|---|
-| 仓库 URL | https://github.com/bjhcrtd/personal-ai-evolution （public；2026-12-22 16:26 +08:00 只读核对） |
-| 默认分支 | `main`（已存在） |
-| 初版 commit | `958d9d5e4fdfdf537e21bf4a32bfda2c0639f6f3`（`Initial commit`；仅初始骨架，不含 1.1.0） |
-| Release / tag | 未创建：API 核对 Releases=0、Tags=0 |
-| Actions 运行 | 未触发：API 核对 total_count=0 |
-| 发布后下载复核 | 未执行：1.1.0 制品尚未上传 |
+| 仓库 URL | https://github.com/bjhcrtd/personal-ai-evolution （public；MIT） |
+| 默认分支 | `main` |
+| 发布 commit | `f105806a9031e08c4042eda056b0741f3e8d5c50`（`release: personal-ai-evolution v1.1.0`；tree `c3c9acf8ef6f0efa1f18dc83f7d9f3bfff588495`，62 个文件） |
+| Release / tag | `v1.1.0` → 上述 commit：https://github.com/bjhcrtd/personal-ai-evolution/releases/tag/v1.1.0 ；上传 wheel `98517 bytes`（SHA-256 `81e1ae4eb158b13487026853787a465b30cfc2ed5b7bf9cb524faee4221cb35f`）与 sdist `107154 bytes`（SHA-256 `3cdddcb9426db948ae90f17b5f1e9e043dcb6cf960ba1d8bb54793cb7141ca20`） |
+| Actions 运行 | run `51069564387` 与 `51069561725`：Tests，Python 3.10 / 3.12 / 3.13 全部通过：https://github.com/bjhcrtd/personal-ai-evolution/actions/runs/51069564387 |
+| 发布后下载复核 | 从 Release 下载两件并计算 SHA-256，与上述远端字节一致、与本地重建后的 `dist` 文件一致 |
+| 已知问题 | 本地 `dist/SHA256SUMS.txt` 仍是较早构建的哈希（自动自检重建后未刷新），因此不把 v1.1.0 的本地清单当作可信校验源；改为发布 v1.1.1 修复发布器，不重写已经公开的 tag 或附件 |
 
-**本轮执行结果**：2026-12-22 执行 `pae publish --repo bjhcrtd/personal-ai-evolution --tag v1.1.0 --json`，退出码 2；错误为 `GitHub API 403: Resource not accessible by personal access token`，发生在 `POST /repos/bjhcrtd/personal-ai-evolution/git/blobs`。由于第一个写入请求即被拒绝，远端仍只有初始提交。恢复步骤：在 GitHub 为目标仓库签发具有 `Contents: Read and write` 与 `Workflows: Read and write` 的令牌，更新本机环境变量 `PAE_GITHUB_TOKEN`（或 `GITHUB_TOKEN`），然后原样重跑上述命令；完成后按第 5 节逐项核对，再回填本表。
+### 8.2 补丁发布 v1.1.1（2026-12-23）
+
+本地 51/51 测试通过，`release_check --require-assets --out-dir dist` 返回 PASS、0 warning；本地产物 wheel `99067 bytes`（SHA-256 `10dff4d79ee59aad60b5334eba551da51c13767fceb4e0822e4bad6d29953468`）、sdist `108222 bytes`（SHA-256 `9bf4cc1c3f326945214c5b89bd535f4b323d20b40e8203a09ba7d1cf877c8a34`），与自动生成的 `dist/SHA256SUMS.txt` 一致。远端发布后在此回填 commit、Release、Actions 与下载复核结果。

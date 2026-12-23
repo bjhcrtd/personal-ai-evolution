@@ -2,9 +2,9 @@
 
 **给个人 AI 助手装上一套可检查的成长闭环：固定「大肥鱼 · 个人总管」人设预设，能力随每个用户的档案与已验证技能变化；先查长期记忆，做完必须复验，收尾留下可复用经验，只有在确有缺口时才找外部工具。**
 
-版本：**1.1.0**（跨对话升级血缘）。Python ≥ 3.10，运行时零第三方依赖，采用 MIT 许可证。核心实现是一个本地 CLI、通用 `SKILL.md` 与可注入的规则片段；**不绑定模型厂商、不绑定宿主、不绑定某个渗透测试框架**。它不是模型、不是向量数据库，也不保证“越用越聪明”。
+版本：**1.1.1**（跨对话升级血缘 + 发布完整性修复）。Python ≥ 3.10，运行时零第三方依赖，采用 MIT 许可证。核心实现是一个本地 CLI、通用 `SKILL.md` 与可注入的规则片段；**不绑定模型厂商、不绑定宿主、不绑定某个渗透测试框架**。它不是模型、不是向量数据库，也不保证“越用越聪明”。
 
-> 发布状态：1.1.0 新增可审计的跨对话进化血缘；50 项单测覆盖节点幂等、重复簇、前沿、递归合成、CLI 接入与打包资产。GitHub 发布支持原生 REST 一键上传与手工流程，见 [发布手册](docs/PUBLISHING.md)；实际远端状态、最终打包结果与未完成项以 [验证记录](docs/VERIFICATION.md) 为准。
+> 发布状态：1.1.1 在可审计的跨对话进化血缘之上，修复发布器自动重建产物后未同步 `SHA256SUMS.txt`、以及重复上传时可能混入旧版本资产的问题；51 项单测覆盖节点幂等、重复簇、前沿、递归合成、CLI、打包资产与发布器回归。GitHub 发布支持原生 REST 一键上传与手工流程，见 [发布手册](docs/PUBLISHING.md)；实际远端状态、最终打包结果与未完成项以 [验证记录](docs/VERIFICATION.md) 为准。
 
 ## 它管什么，不管什么
 
@@ -193,17 +193,17 @@ pae profile set --clear-capabilities
 ```powershell
 $env:PAE_GITHUB_TOKEN = '<YOUR_FINE_GRAINED_PAT>'
 python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --dry-run
-python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --tag v1.1.0
+python pae.py publish --repo <ACCOUNT>/personal-ai-evolution --tag v1.1.1
 ```
 
-首次发布会创建公开仓库、提交源码与工作流、创建 `v1.1.0` GitHub Release 并上传 `dist/` 中的 wheel/sdist；重复执行是幂等的（文件未变不产生新提交，重名附件默认跳过）。它只向当前认证用户账号发仓库，不用于组织或已存在且非空的陌生仓库。完整参数、Token 配置与失败重跑说明见 [发布手册](docs/PUBLISHING.md)。
+首次发布会创建公开仓库、提交源码与工作流、创建 `v1.1.1` GitHub Release 并上传 `dist/` 中的 wheel/sdist；重复执行是幂等的（文件未变不产生新提交，重名附件默认跳过）。自动重建成功后会重写 `dist/SHA256SUMS.txt`，只上传当前版本的 wheel/sdist。它只向当前认证用户账号发仓库，不用于组织或已存在且非空的陌生仓库。完整参数、Token 配置与失败重跑说明见 [发布手册](docs/PUBLISHING.md)。
 
 ## 进一步阅读
 
 - [架构与数据流](docs/ARCHITECTURE.md)：各个模块、vault、状态机和事件账本。
 - [约束与诚实边界](docs/CONSTRAINTS.md)：哪些是程序门禁，哪些依赖代理自律，哪些有安全或平台限制。
 - [验证记录](docs/VERIFICATION.md)：已实测什么、复现命令、当前失败或未覆盖项。
-- [发布手册](docs/PUBLISHING.md)：1.1.0 发布前门禁、打包、GitHub/PyPI 流程与撤回策略。
+- [发布手册](docs/PUBLISHING.md)：1.1.1 发布前门禁、打包、GitHub/PyPI 流程与撤回策略。
 - [血缘参考](skills/personal-ai-evolution/references/lineage.md)：节点字段、重复簇、前沿、递归合成与隐私。
 - [真实演示记录](examples/demo-transcript.md)：失败 → 修复 → 通过 → 留下记忆与候选，不依赖 API Key。
 

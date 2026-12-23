@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import email.parser
 import email.policy
+import hashlib
 import json
 import os
 import re
@@ -209,6 +210,22 @@ def copy_project(destination: Path) -> None:
         return skipped
 
     shutil.copytree(REPO_ROOT, destination, ignore=ignore, symlinks=False)
+
+
+def write_checksums(directory: Path, artifacts: list[Path]) -> Path:
+    """Record the exact bytes exported by this run, keeping retries reproducible."""
+    lines: list[str] = []
+    for artifact in sorted(artifacts, key=lambda item: item.name):
+        digest = hashlib.sha256()
+        with artifact.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        lines.append(f"{digest.hexdigest()}  {artifact.name}")
+    manifest = directory / "SHA256SUMS.txt"
+    temporary = manifest.with_name(manifest.name + ".tmp")
+    temporary.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    os.replace(temporary, manifest)
+    return manifest
 
 
 def build_artifacts(python: str, project: Path, dist: Path, report: Report
@@ -563,11 +580,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.out_dir and any(dist.glob("*")):
             out_dir = Path(args.out_dir).resolve()
             out_dir.mkdir(parents=True, exist_ok=True)
+            exported: list[Path] = []
             for artifact in sorted(dist.glob("*")):
                 if artifact.is_file() and not artifact.name.startswith("."):
                     target = out_dir / artifact.name
                     shutil.copy2(artifact, target)
+                    exported.append(target)
                     report.ok(f"artifact saved: {target}")
+            if exported:
+                manifest = write_checksums(out_dir, exported)
+                report.ok(f"checksum manifest updated: {manifest}")
         if status != "ok" or wheel is None:
             overall = status if status == "skip" else "fail"
         else:

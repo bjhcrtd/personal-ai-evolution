@@ -1,23 +1,23 @@
 # 验证记录
 
-## 1.1.0 · 跨对话升级血缘（2026-12-22，Asia/Shanghai）
+## 1.1.1 · 发布完整性与补丁发布（2026-12-23，Asia/Shanghai）
 
-**结论**：本地全量 **50/50 单元测试通过**（`Ran 50 tests in 24.638s — OK`，退出码 0）；`python scripts/release_check.py --require-assets` 返回 **PASS，0 warning**：临时副本真实构建 `personal_ai_evolution-1.1.0-py3-none-any.whl` 与 `personal_ai_evolution-1.1.0.tar.gz`，离线安装 wheel 到一次性 venv，安装后的 `pae --version` 输出 `pae 1.1.0`，`bootstrap --host generic` 能落盘技能与规则。发布门禁已把 `lineage.py` 和 15 个资产纳入包检查。实际远端 commit / Release / Actions 状态在发布后以 GitHub API 与页面为准，不以本地绿灯代替。
-
-**远端发布状态（2026-12-22 16:26–16:33 +08:00 只读核对）**：GitHub 公开仓库 `https://github.com/bjhcrtd/personal-ai-evolution` 已存在，默认分支 `main`，但只有初始提交 `958d9d5e4fdfdf537e21bf4a32bfda2c0639f6f3`（`Initial commit`）；Releases=0、Tags=0、Actions runs=0，远端尚未包含 1.1.0。随后实际执行 `pae publish --repo bjhcrtd/personal-ai-evolution --tag v1.1.0` 返回退出码 2：`GitHub API 403: Resource not accessible by personal access token`（发生在 `POST /repos/…/git/blobs`）。首次写入即被拒绝，未出现部分上传；阻塞原因是当前本机令牌缺少目标仓库的 Contents 写权限，不是代码或打包失败。换用具备 `Contents: Read and write` 与 `Workflows: Read and write` 的令牌后重跑原命令即可继续，详细步骤见 [发布手册](PUBLISHING.md)。
-
-**本机安装实测（2026-12-22）**：`python -m pip install --user --no-deps -e .` 安装成功，`pae --version` 输出 `pae 1.1.0`；`pae init` 创建个人 vault；`pae install --host dsh --skills-dir <宿主技能目录> --rules-file <宿主规则文件>` 成功复制 6 个技能文件，并在规则文件中写入唯一 PAE:BEGIN/END 托管块；`pae status --json` 返回版本 1.1.0、初始 0 条记忆/技能候选/任务。安装不会偷偷注册定时任务，也不代表任何后台模型已被调用。
+**本地结论**：**51/51 单元测试通过**（`PYTHONPATH=src python -X utf8 -m unittest discover -s tests -v` → `Ran 51 tests in 34.385s — OK`）；`python scripts/release_check.py --require-assets --out-dir dist` 返回 **PASS，0 warning**：临时副本真实构建 `personal_ai_evolution-1.1.1-py3-none-any.whl` 与 `personal_ai_evolution-1.1.1.tar.gz`，15 个技能/模板资产全部入包，离线安装 wheel 到一次性 venv 后 `pae --version` 输出 `pae 1.1.1`。导出后 `dist/SHA256SUMS.txt` 已自动刷新且与两个实际文件的 SHA-256 一致，不再需要手工改清单。
 
 | 检查 | 实际结果 |
 |---|---|
-| CLI / 源码 / 元数据 | `pae 1.1.0`；`__version__ == 1.1.0`；动态版本，Python ≥ 3.10，MIT，零运行时依赖 |
-| 单元测试 | `PYTHONPATH=src python -X utf8 -m unittest discover -s tests -v` → **Ran 50 tests in 24.638s — OK**；新增 `tests/test_lineage.py` 13 项 |
-| 新增验收面 | 同源幂等、跨来源重复簇、不同内容不误报、parent 前沿、rejected 后继不遮蔽父节点、显式借鉴、scout、合成幂等/派生状态、新证据新 fold、拒绝不入合成基础、导入拒 synthesis、非法 kind/status、CLI record/start/synthesize |
-| 发布检查 | `python scripts/release_check.py --require-assets` → RESULT PASS，0 warning；15 个资产均打包；wheel 元数据 1.1.0；隔离安装离线成功；安装后控制台入口可运行 |
-| 本地产物 | 轮子 `98517 bytes`，SHA-256 `8714bf90efeb4014be6dc747602d405867c3b29d357c6bd38b710130e0aff605`；sdist `107102 bytes`，SHA-256 `fd1731c945fdd0c21f451f8e20328c4e990d89a0d7b89977fd88c5119a217983`（以 `dist/SHA256SUMS.txt` 为准） |
-| 语义边界 | 做的是可追溯证据编排与确定性模板折叠，不是模型训练、全平台聊天监听或独立真值验证；同义改写重复与真实冲突仍需人审 |
+| CLI / 源码 / 元数据 | `pae 1.1.1`；`__version__ == 1.1.1`；动态版本，Python ≥ 3.10，MIT，零运行时依赖 |
+| 单元测试 | `Ran 51 tests in 34.385s — OK`，退出码 0；`test_publish.py` 7 项全部通过 |
+| 新增回归 | `test_successful_rebuild_refreshes_checksum_manifest`：模拟自检重建并覆盖 `dist` 工件，确认上传的是新字节、`SHA256SUMS.txt` 按新字节更新、旧版本 `0.9.0` 工件不会混入 |
+| 发布检查 | `python -X utf8 scripts/release_check.py --require-assets --out-dir dist` → RESULT PASS，0 warning；15 个资产均打包；隔离安装离线成功；安装后 `pae --version` 为 1.1.1，控制台入口与 generic bootstrap 可运行 |
+| 本地产物（1.1.1） | wheel `99067 bytes`，SHA-256 `10dff4d79ee59aad60b5334eba551da51c13767fceb4e0822e4bad6d29953468`；sdist `108222 bytes`，SHA-256 `9bf4cc1c3f326945214c5b89bd535f4b323d20b40e8203a09ba7d1cf877c8a34`（与自动生成的 `dist/SHA256SUMS.txt` 一致） |
+| 语义边界 | 不训练模型权重；做的是本地文件化记忆、技能晋升、可审计证据链与发布完整性门禁 |
 
-本轮发现了旧验证文档/README 仍标 1.0.0 的漂移，已在 1.1.0 包重建前同步；打包资产同步后全量测试保持 50/50。发布前仍需真实 GitHub 状态确认；远端 CI 与 PyPI 未作为本结论的一部分。
+**发现的缺陷与修复（1.1.0 → 1.1.1）**：2026-12-22 首次成功发布 `v1.1.0` 后，远端资产真实字节与本地 `dist` 一致，但 `dist/SHA256SUMS.txt` 仍是较早一次构建的哈希。根因是 `pae publish` 的自检在临时目录重建并覆盖 `dist` 工件，却未重写校验清单；此外重复构建可能在同一目录积累旧版本文件。1.1.1 让 `scripts/release_check.py` 与 `publish.py` 在成功构建后自动写原子清单，并让发布器只收集当前 `project-name-version` 前缀的 wheel/sdist。没有手工伪造清单，也没有重写已公开的 `v1.1.0` tag。
+
+**1.1.0 首次发布事实（历史）**：2026-12-22 使用具备写权限的令牌执行 `pae publish --repo bjhcrtd/personal-ai-evolution --tag v1.1.0 --json` 成功；commit `f105806a9031e08c4042eda056b0741f3e8d5c50`，tree 62 文件，Release 上传 wheel `98517 bytes`（SHA-256 `81e1ae4eb158b13487026853787a465b30cfc2ed5b7bf9cb524faee4221cb35f`）与 sdist `107154 bytes`（SHA-256 `3cdddcb9426db948ae90f17b5f1e9e043dcb6cf960ba1d8bb54793cb7141ca20`）；GitHub Actions run `51069564387` 与 `51069561725` 的 Python 3.10/3.12/3.13 作业全部通过。它是首次完整发布，但因上述校验清单漂移由 1.1.1 补丁版取代。
+
+**1.1.1 远端发布状态**：见本节末的发布后回填记录与 [发布手册](PUBLISHING.md) 第 8 节；远端事实只认 GitHub commit/Release/Actions 与下载后的实际哈希。
 
 ---
 
